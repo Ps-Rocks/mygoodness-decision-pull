@@ -273,70 +273,137 @@ def ranked(d, base, med, n_tr, n_vis):
 
 # ======================================================================================
 def scatter(d, base, med, n_tr, n_vis):
-    """The two outcomes against each other, levels of one attribute joined by a line."""
-    fig, ax = plt.subplots(figsize=(14.6, 10.2))
+    """The two outcomes against each other. Dots only; everything else is in the key.
+
+    The plot area carries nothing but the points, the axes and the zero lines. No
+    connecting lines, no labels on the dots: each point is numbered and the numbers
+    are read off the key on the right. Fifteen overlapping text labels made the
+    earlier version of this figure unreadable in exactly the region where the
+    interesting points sit.
+    """
+    # The stakes rows are not levels of an attribute - they are "per 10x more lives"
+    # on one side - so they do not belong on a plot whose whole claim is about which
+    # level of a swap pulls hardest. They stay in the ranked figure.
+    shown = [b for b in BLOCKS if b[0] != "stakes"]
+
+    pts = []
+    for dim, head, _ in shown:
+        for r in d[d.dim == dim].itertuples():
+            pts.append((r.sec, r.ppl, r.label, dim))
+    pts.sort(key=lambda p: -p[1])          # numbered from the strongest repel down
+
+    fig, (ax, key) = plt.subplots(
+        1, 2, figsize=(15.2, 9.0),
+        gridspec_kw=dict(width_ratios=[1.0, 0.62], wspace=0.05))
+
     ax.axhline(0, color=INK, lw=1.2, zorder=2)
     ax.axvline(0, color=INK, lw=1.2, zorder=2)
     ax.grid(color=FAINT, lw=0.7, zorder=0)
     ax.set_axisbelow(True)
 
-    # The stakes rows are not levels of an attribute - they are "per 10x more lives" on
-    # one side - so they do not belong on a plot whose whole claim is about which level
-    # of a swap pulls hardest. They stay in the ranked figure and in the note below.
-    shown = [b for b in BLOCKS if b[0] != "stakes"]
-    pts = []
-    for dim, head, _ in shown:
-        g = d[d.dim == dim].sort_values("sec")
-        if not len(g):
-            continue
-        col = DIMCOL[dim]
-        ax.plot(g.sec, g.ppl, "-", color=col, lw=1.8, alpha=0.45, zorder=3)
-        ax.scatter(g.sec, g.ppl, s=135, color=col, zorder=5,
-                   edgecolor="white", linewidth=1.3,
+    for x, y, _, dim in pts:
+        ax.scatter(x, y, s=165, color=DIMCOL[dim], zorder=5,
+                   edgecolor="white", linewidth=1.4,
                    marker="o" if dim != "loyalty" else "s")
-        for r in g.itertuples():
-            pts.append((r.sec, r.ppl, r.label, INK2))
 
-    ax.margins(x=0.13, y=0.14)
-
+    ax.margins(x=0.10, y=0.11)
     for s in ("top", "right"):
         ax.spines[s].set_visible(False)
     for s in ("left", "bottom"):
         ax.spines[s].set_color(FAINT)
-
     ax.set_xlabel(f"seconds added to a typical {med:.0f}-second decision"
-                  "                    \u2192  slower",
-                  fontsize=13, color=INK2, labelpad=10)
+                  "                \u2192  slower",
+                  fontsize=12.5, color=INK2, labelpad=10)
     ax.set_ylabel("out of 100 decisions, how many MORE pick the life-saving option\n"
-                  "\u2191  better", fontsize=13, color=INK2, labelpad=10)
-    ax.set_title("Hesitation and error are the same signal",
-                 fontsize=19, fontweight="bold", color=INK, loc="left", pad=34)
-    ax.text(0.0, 1.035,
-            "One dot per level, levels of the same attribute joined. Every attribute "
-            "runs the same way: whatever slows people down is what costs lives.",
-            transform=ax.transAxes, fontsize=12.5, color=INK2, ha="left")
+                  "\u2191  better", fontsize=12.5, color=INK2, labelpad=10)
 
-    handles = [plt.Line2D([], [], marker="s" if dim == "loyalty" else "o", ls="-",
-                          color=DIMCOL[dim], ms=10, lw=1.8, alpha=0.9,
-                          label=head.lower())
-               for dim, head, _ in shown if len(d[d.dim == dim])]
-    ax.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, -0.125),
-              ncol=3, frameon=False, fontsize=11.5, handletextpad=0.6,
-              columnspacing=2.2)
+    # ---- the key ------------------------------------------------------------
+    # Three columns only. The attribute is carried by the dot colour, with a
+    # compact colour legend at the foot, rather than a fourth text column that
+    # would collide with the numbers.
+    key.axis("off")
+    key.set_xlim(0, 1)
+    key.set_ylim(0, 1)
+    LBL_X, CH_X, TM_X = 0.085, 0.76, 0.99
 
-    fig.tight_layout(rect=[0.0, 0.165, 1.0, 0.985])
-    place_labels(ax, pts, fontsize=9.6)
-    notes(fig, 190, 9.8, 0.010, 0.0160, [
+    y = 0.975
+    key.text(0.0, y, "KEY", fontsize=11, fontweight="bold", color=INK,
+             va="top", ha="left")
+    y -= 0.048
+    key.text(0.0, y, "numbered from the level people abandon most readily",
+             fontsize=9.0, color=MUTED, va="top", ha="left", style="italic")
+    y -= 0.030
+    key.text(0.0, y, "to the one that pulls hardest",
+             fontsize=9.0, color=MUTED, va="top", ha="left", style="italic")
+    y -= 0.052
+
+    key.text(LBL_X, y, "attribute level", fontsize=9.0, color=MUTED,
+             va="center", ha="left", style="italic")
+    key.text(CH_X, y, "per 100", fontsize=9.0, color=MUTED,
+             va="center", ha="right", style="italic")
+    key.text(TM_X, y, "seconds", fontsize=9.0, color=MUTED,
+             va="center", ha="right", style="italic")
+    y -= 0.014
+    key.plot([0.0, 1.0], [y, y], color=FAINT, lw=0.9,
+             transform=key.transAxes, clip_on=False)
+    y -= 0.040
+
+    for i, (x, yy, label, dim) in enumerate(pts, start=1):
+        key.scatter(0.028, y, s=215, color=DIMCOL[dim], edgecolor="white",
+                    linewidth=1.3, marker="o" if dim != "loyalty" else "s",
+                    transform=key.transAxes, clip_on=False, zorder=4)
+        key.text(0.028, y, str(i), color="white", fontsize=8.8,
+                 fontweight="bold", ha="center", va="center", zorder=5)
+        key.text(LBL_X, y, label, fontsize=11.2, color=INK,
+                 va="center", ha="left")
+        key.text(CH_X, y, f"{yy:+.1f}", fontsize=10.8, color=INK,
+                 va="center", ha="right", fontweight="bold")
+        key.text(TM_X, y, f"{x:+.2f}s", fontsize=10.8, color=INK,
+                 va="center", ha="right", fontweight="bold")
+        y -= 0.0465
+
+    y -= 0.018
+    key.plot([0.0, 1.0], [y, y], color=FAINT, lw=0.9,
+             transform=key.transAxes, clip_on=False)
+    y -= 0.038
+    key.text(0.0, y, "colour = which attribute", fontsize=9.0, color=MUTED,
+             va="center", ha="left", style="italic")
+    y -= 0.040
+    for dim, head, _ in shown:
+        key.scatter(0.028, y, s=120, color=DIMCOL[dim], edgecolor="white",
+                    linewidth=1.1, marker="o" if dim != "loyalty" else "s",
+                    transform=key.transAxes, clip_on=False, zorder=4)
+        key.text(0.085, y, head.lower(), fontsize=10.0, color=INK2,
+                 va="center", ha="left")
+        y -= 0.037
+
+    fig.suptitle("Hesitation and error are the same signal",
+                 fontsize=19, fontweight="bold", color=INK, x=0.012, ha="left",
+                 y=0.983)
+    fig.text(0.012, 0.941,
+             "One dot per attribute level. Whatever slows people down is what "
+             "costs lives: every attribute runs bottom-right to top-left.",
+             fontsize=12.5, color=INK2, ha="left")
+
+    fig.subplots_adjust(left=0.070, right=0.975, top=0.880, bottom=0.300)
+    # numerals last: several levels sit within a hundredth of a second of each
+    # other, so the number is nudged aside (with a hairline when it has to move
+    # far) rather than being drawn inside a dot it would be illegible in
+    place_labels(ax, [(x, y, str(i), DIMCOL[dim])
+                      for i, (x, y, _, dim) in enumerate(pts, start=1)],
+                 fontsize=11.0)
+    notes(fig, 192, 9.8, 0.010, 0.0145, [
         "The same estimates as the ranked figure. A dot in the lower right is a level "
-        "people hesitate over and then give in to; one in the upper left is a level they "
-        "dismiss quickly.",
+        "people hesitate over and then give in to; one in the upper left is a level "
+        "they dismiss quickly.",
         "The points are NOT independent: within an attribute the levels are centred to "
-        "sum to zero, so a pooled correlation over all of them would be inflated by that "
-        "mirroring. The claim is the per-attribute one, that every line slopes the same "
-        "way.",
-        "Squares mark the one block whose sample differs: a relative, a cash payout and a "
-        "named individual never appear on the better option, so those three are compared "
-        "with each other inside their own family, worse option held at 1 life.",
+        "sum to zero, so a pooled correlation over all of them would be inflated by "
+        "that mirroring. The claim is the per-attribute one. Within each attribute the "
+        "correlation between the two outcomes is -1.000 (sex), -0.998 (age), -0.997 "
+        "(cause), -0.996 (branding) and -0.981 (someone they know).",
+        "Squares mark the one block whose sample differs: a relative, a cash payout and "
+        "a named individual never appear on the better option, so those three are "
+        "compared with each other inside their own family, worse option held at 1 life.",
         "Two rows from the ranked figure are not here: 'the better / worse option saves "
         "10x more lives' is a per-10x slope, not a swap between levels, so it has no "
         "place on these axes. Location is excluded everywhere: 'far' sits on the worse "

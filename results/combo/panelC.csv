@@ -1,0 +1,28 @@
+term,label,group,block,source,randomised,n_trials,n_visitors,time_pct,time_lo,time_hi
+log_efficiency_ratio,10x bigger gap in lives saved,Trial difficulty,panelC_joint,refit,True,2516817,256044,5.602938160101623,5.430860335522092,5.7752968396188376
+log_lives_at_stake,10x more lives at stake,Trial difficulty,panelC_joint,refit,True,2516817,256044,-3.384636715412348,-3.5730028222501264,-3.1959026432614945
+differ_on_cause,different causes,Whether the two options differ at all,panelC_joint,refit,True,2516817,256044,8.516493329892306,8.359264794608823,8.673950002680698
+differ_on_brand,different branding,Whether the two options differ at all,panelC_joint,refit,True,2516817,256044,15.849577082040579,15.663991755220774,16.035460184451654
+differ_on_location,different locations,Whether the two options differ at all,panelC_joint,refit,True,2516817,256044,-8.003596892566577,-8.120002926305126,-7.887043379886782
+differ_on_age,different recipient ages,Whether the two options differ at all,panelC_joint,refit,True,2516817,256044,3.3521465991027677,3.192047389256869,3.5124941978278867
+differ_on_gender,different recipient genders,Whether the two options differ at all,panelC_joint,refit,True,2516817,256044,1.758528723648345,1.6015641497415078,1.915735792615858
+first_trial_of_session,their very first trial,Session context,panelC_joint,refit,False,2516817,256044,60.71668044753431,60.345185254081414,61.089036338354184
+description_opened,they opened the description,Session context,panelC_joint,refit,False,2516817,256044,50.31672848590274,49.567914307971094,51.069291614106696
+uncovered_the_info,they clicked to uncover the number,Session context,panelC_joint,refit,False,2516817,256044,45.059909100294206,44.36986963984184,45.753246717475314
+information_hidden,the number was hidden behind a click,Session context,panelC_joint,refit,True,2516817,256044,-0.6506142923646818,-1.1000514435869357,-0.19913473610736476
+position_in_session,later in the session (avg. per task),Session context,panelC_joint,refit,False,2516817,256044,-4.8291317052730935,-4.854422929416313,-4.803833758315856
+age:young,a child,How old the person helped is,panelC_swap,level swap (FEATCLEAN),True,434104,216248,4.219502636250816,4.019735755911236,4.419653163080062
+age:adult,an adult,How old the person helped is,panelC_swap,level swap (FEATCLEAN),True,434104,216248,-0.1817627536603194,-0.372224152976397,0.0090627564102163
+age:senior,an older person,How old the person helped is,panelC_swap,level swap (FEATCLEAN),True,434104,216248,-3.8739475835918857,-4.057936904520032,-3.689605423990872
+gender:female,a woman,Whether the person helped is a woman or a man,panelC_swap,level swap (FEATCLEAN),True,382253,203888,0.9030835939484616,0.7734568509699891,1.0328770781802277
+gender:male,a man,Whether the person helped is a woman or a man,panelC_swap,level swap (FEATCLEAN),True,382253,203888,-0.8950009868703535,-1.022317792040095,-0.7675204117626122
+cause:medical,medical care,What the charity does,panelC_swap,level swap (FEATCLEAN),True,383293,226022,1.702097773235045,1.3931108558626004,2.0120263020670714
+cause:nutrition,nutrition,What the charity does,panelC_swap,level swap (FEATCLEAN),True,383293,226022,-0.8493116996695194,-1.1515145413482195,-0.5461849535213115
+cause:assault,assault support,What the charity does,panelC_swap,level swap (FEATCLEAN),True,383293,226022,-1.7496172480142902,-2.0530468624427534,-1.4452476397630032
+cause:water,clean water,What the charity does,panelC_swap,level swap (FEATCLEAN),True,383293,226022,0.9346089121196276,0.6266264607775129,1.2435339886263996
+brand:recognized,a charity they would recognise,Whether the charity is named,panelC_swap,level swap (FEATCLEAN),True,511550,234254,0.73478240103102,0.5593207626878982,0.910550194848314
+brand:unrecognized,an unfamiliar charity,Whether the charity is named,panelC_swap,level swap (FEATCLEAN),True,511550,234254,1.2377727480162193,1.0616156663501242,1.4142368831290275
+brand:no brand,no charity named,Whether the charity is named,panelC_swap,level swap (FEATCLEAN),True,511550,234254,-1.9431437750866527,-2.113765491380504,-1.772224654666288
+loyalty:kin,a relative of theirs,Who the option that saves fewer lives helps,panelC_swap,level swap (FEATCLEAN),False,1016679,248155,7.833463079446856,7.668522103915021,7.99865673352278
+loyalty:self,a cash payout to them,Who the option that saves fewer lives helps,panelC_swap,level swap (FEATCLEAN),False,1016679,248155,-1.4205087994246024,-1.5670519573818376,-1.273747473693565
+loyalty:named,a named individual,Who the option that saves fewer lives helps,panelC_swap,level swap (FEATCLEAN),False,1016679,248155,-5.928108842943436,-6.066403688006805,-5.789610391663313

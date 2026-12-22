@@ -119,21 +119,36 @@ subset moves every level effect by under 0.3 per 100 and changes no sign.
 ## Layout
 
 ```
-inference.py    cluster-robust OLS, visitor fixed effects, sum-to-zero contrasts
-frame.py        load, filter cascade, worse/better relabelling
-estimands.py    the balance check and the four estimands
-estimate.py     entry point -> results/
-figures.py      entry point -> figures/
-results/        results.csv, balance.csv, run.log  (committed)
-figures/        the two PNGs                       (committed)
+inference.py              cluster-robust OLS, visitor FE, sum-to-zero contrasts
+frame.py                  load, filter cascade, worse/better relabelling
+estimands.py              the balance check and the four estimands
+estimate.py               entry point -> results/
+figures.py                entry point -> figures/            (figures 1-2)
+
+combinations.py           Panel C re-specified, and whether pulls add
+figures_combinations.py   entry point -> figures/            (figures 3-4)
+
+results/                  results.csv, balance.csv, run.log  (committed)
+results/combo/            panelC, pairwise, calibration      (committed)
+figures/                  the four PNGs                      (committed)
 ```
+
+## Do combinations of attributes add?
+
+Summing the one-at-a-time swap effects into a single predicted pull per
+decision, the observed outcome tracks that prediction with slope **1.028**
+[1.020, 1.035] on choice and **1.010** [0.984, 1.035] on time, and **11 of 12
+pairwise interactions are indistinguishable from zero**. Combinations need no
+new parameters. See `combinations.py`.
 
 ## Running it
 
 ```bash
 pip install -r requirements.txt
-python figures.py     # reproduces both PNGs from the committed results
-python estimate.py    # refits from the raw data; ~2 min
+python figures.py                 # figures 1-2 from the committed results
+python figures_combinations.py    # figures 3-4, likewise
+python estimate.py                # refits from the raw data; ~2 min
+python combinations.py            # needs estimate.py's output first
 ```
 
 `figures.py` needs nothing but this repository. `estimate.py` needs the

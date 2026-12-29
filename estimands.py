@@ -42,7 +42,6 @@ both arms are the same pair of levels, just exchanged.
 from __future__ import annotations
 
 import numpy as np
-import pandas as pd
 
 from frame import DIM_TITLE, DIMS, NOT_SIDE_RANDOMISED
 from inference import fe_fit, sum_to_zero

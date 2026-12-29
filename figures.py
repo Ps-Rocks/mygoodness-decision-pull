@@ -37,6 +37,49 @@ FIG = ROOT / "figures"
 GOOD, BAD, TIME = "#1baf7a", "#d94f3d", "#2a78d6"
 INK, INK2, MUTED, FAINT = "#0b0b0b", "#3d3d3d", "#8a8a85", "#d8d8d4"
 
+# ---------------------------------------------------------------- the two ramps
+# Each panel of the ranked figure carries its own diverging ramp, so a row's colour
+# reads as the SIZE of its effect and not only the sign. Two hues per ramp with a
+# neutral grey midpoint and the same number of steps per arm; lightness runs
+# monotonically from each pole to the middle, which is what makes the ramp legible
+# in greyscale and under colour-vision deficiency, where the two hues converge.
+#
+# The ramps are deliberately paired so that the pull side of BOTH panels is warm:
+# a level that costs lives is red on the left and orange on the right, and one that
+# saves them is green on the left and teal on the right. The headline claim of the
+# figure - slower AND worse travel together - is then visible as warm-on-both-sides
+# across a row, before any number is read.
+#
+# Colour here is redundant with bar length, which is normally a waste of the channel.
+# It earns its place by carrying that cross-panel correspondence, and every bar also
+# carries its printed value, so nothing depends on hue alone.
+NEUTRAL = "#eeeeec"
+RAMP_CHOICE = (["#8c1a0d", "#b02d1a", "#d94f3d", "#e8897c", "#f4ccc6", NEUTRAL],
+               [NEUTRAL, "#c6ead9", "#86d4b6", "#3fb98e", "#15996a", "#0a7049"])
+RAMP_TIME = (["#076352", "#0e9a7f", "#34b89b", "#84d2c0", "#cfe9e2", NEUTRAL],
+             [NEUTRAL, "#fbdcc4", "#f8b483", "#f28a44", "#dd6a19", "#a8480a"])
+CMAP_CHOICE = matplotlib.colors.LinearSegmentedColormap.from_list(
+    "choice", RAMP_CHOICE[0] + RAMP_CHOICE[1][1:])
+CMAP_TIME = matplotlib.colors.LinearSegmentedColormap.from_list(
+    "time", RAMP_TIME[0] + RAMP_TIME[1][1:])
+
+# how dark a row sitting at (almost) zero still gets. Without a floor the smallest
+# effects land on the neutral midpoint and the bar disappears into the row stripe.
+FLOOR, GAMMA = 0.20, 0.62
+
+
+def shade(v, vmax):
+    """Position of a value on its panel's ramp: 0 at the negative pole, 1 at the positive.
+
+    Symmetric about zero, so +x and -x sit equally far out, with a visibility floor
+    and a mild compression (GAMMA < 1) so the middle of the range is still separable
+    rather than all of it bunching near the neutral midpoint.
+    """
+    if vmax <= 0:
+        return 0.5
+    t = FLOOR + (1.0 - FLOOR) * (min(abs(v) / vmax, 1.0) ** GAMMA)
+    return 0.5 + 0.5 * np.sign(v) * t
+
 DIMCOL = {"age": "#1baf7a", "loyalty": "#d94f3d", "cause": "#c99700",
           "brand": "#9b59b6", "gender": "#2a78d6", "stakes": "#5b6ee1"}
 # heading -> (short heading, the sentence that makes the rows underneath readable)
@@ -58,7 +101,9 @@ SHORT = {"a charity they would recognise": "a charity they recognise",
 
 
 def fmt_ppl(v):
-    s = f"{v:+.1f}" if abs(v) < 9.5 else f"{v:+.0f}"
+    # always one decimal, so the figure and the tables in the write-up carry the
+    # same number; dropping it above 9.5 to save width made the two disagree
+    s = f"{v:+.1f}"
     return "0.0" if s in ("+0.0", "-0.0") else s
 
 
@@ -179,22 +224,30 @@ def ranked(d, base, med, n_tr, n_vis):
         for ax in (axq, axt):
             ax.axhspan(yy - 0.47, yy + 0.47, color="#f6f6f4", zorder=0)
 
+    # one ramp per panel, each scaled to its own largest effect so both use their
+    # full range; the strip above each axis is the key and uses this same mapping
+    qmax = max(abs(r.ppl) for _, r in rows)
+    tmax = max(abs(r.sec) for _, r in rows)
+
     for yy, r in rows:
-        col = GOOD if r.ppl > 0 else BAD
-        axq.hlines(yy, 0, r.ppl, color=col, lw=3.0, alpha=0.85, zorder=2)
+        col = CMAP_CHOICE(shade(r.ppl, qmax))
+        axq.hlines(yy, 0, r.ppl, color=col, lw=3.4, zorder=2)
         axq.errorbar(r.ppl, yy, xerr=[[r.ppl - r.ppl_lo], [r.ppl_hi - r.ppl]],
-                     fmt="o", ms=6.5, color=col, ecolor=col, elinewidth=1.4,
-                     capsize=3, zorder=4)
+                     fmt="o", ms=7.0, color=col, ecolor=col, elinewidth=1.5,
+                     capsize=3, zorder=4, markeredgecolor="white",
+                     markeredgewidth=0.8)
         off = 0.42 if r.ppl >= 0 else -0.42
         axq.text(r.ppl + (abs(r.ppl_hi - r.ppl) + 0.45) * np.sign(off), yy,
                  fmt_ppl(r.ppl), va="center", ha="left" if off > 0 else "right",
                  fontsize=10.5, fontweight="bold",
                  color=INK if not r.eff_ns else MUTED, zorder=5)
 
-        axt.hlines(yy, 0, r.sec, color=TIME, lw=3.0, alpha=0.85, zorder=2)
+        tcol = CMAP_TIME(shade(r.sec, tmax))
+        axt.hlines(yy, 0, r.sec, color=tcol, lw=3.4, zorder=2)
         axt.errorbar(r.sec, yy, xerr=[[r.sec - r.sec_lo], [r.sec_hi - r.sec]],
-                     fmt="o", ms=6.5, color=TIME, ecolor=TIME, elinewidth=1.4,
-                     capsize=3, zorder=4)
+                     fmt="o", ms=7.0, color=tcol, ecolor=tcol, elinewidth=1.5,
+                     capsize=3, zorder=4, markeredgecolor="white",
+                     markeredgewidth=0.8)
         axt.text(r.sec + (abs(r.sec_hi - r.sec) + 0.02) * (1 if r.sec >= 0 else -1), yy,
                  fmt_sec(r.sec), va="center", ha="left" if r.sec >= 0 else "right",
                  fontsize=10.5, fontweight="bold",
@@ -210,9 +263,9 @@ def ranked(d, base, med, n_tr, n_vis):
             ax.axhline(yy, color=FAINT, lw=1.1, zorder=1)
 
     axq.set_title("Does it change WHAT they choose?", fontsize=15, fontweight="bold",
-                  pad=26, color=INK)
+                  pad=42, color=INK)
     axt.set_title("Does it change HOW LONG they take?", fontsize=15, fontweight="bold",
-                  pad=26, color=INK)
+                  pad=42, color=INK)
     axq.set_xlabel("out of 100 decisions, how many MORE pick the life-saving option\n"
                    f"(vs the average level of the same attribute; {base*100:.0f} of 100 "
                    "do overall)", fontsize=11.5, color=INK2, labelpad=9)
@@ -222,12 +275,14 @@ def ranked(d, base, med, n_tr, n_vis):
     axq.margins(x=0.14)
     axt.margins(x=0.16)
 
-    axq.text(0.0, 1.012, "\u2190  fewer pick it", transform=axq.transAxes,
-             fontsize=11, fontweight="bold", color=BAD, ha="left")
-    axq.text(1.0, 1.012, "more pick it  \u2192", transform=axq.transAxes,
-             fontsize=11, fontweight="bold", color=GOOD, ha="right")
-    axt.text(1.0, 1.012, "slower  \u2192", transform=axt.transAxes,
-             fontsize=11, fontweight="bold", color=TIME, ha="right")
+    axq.text(0.0, 1.030, "\u2190  fewer pick it", transform=axq.transAxes,
+             fontsize=11, fontweight="bold", color=RAMP_CHOICE[0][1], ha="left")
+    axq.text(1.0, 1.030, "more pick it  \u2192", transform=axq.transAxes,
+             fontsize=11, fontweight="bold", color=RAMP_CHOICE[1][-2], ha="right")
+    axt.text(0.0, 1.030, "\u2190  faster", transform=axt.transAxes,
+             fontsize=11, fontweight="bold", color=RAMP_TIME[0][1], ha="left")
+    axt.text(1.0, 1.030, "slower  \u2192", transform=axt.transAxes,
+             fontsize=11, fontweight="bold", color=RAMP_TIME[1][-2], ha="right")
 
     fig.suptitle("Put a more sympathetic recipient on the worse option and people "
                  "slow down AND choose worse",
@@ -242,6 +297,21 @@ def ranked(d, base, med, n_tr, n_vis):
     # and room under the axis labels for the four notes
     fig.subplots_adjust(left=0.192, bottom=0.185)
 
+    # The key for each ramp is a strip along the top of its own panel. Because colour
+    # is a function of the value and the value IS the x position, a strip sampled
+    # across the axis through the same mapping is an exact legend - the shade above
+    # any point on the axis is the shade a bar reaching that far would carry. Drawn
+    # after the layout so the axis limits are final.
+    for ax, cmap, vmax in ((axq, CMAP_CHOICE, qmax), (axt, CMAP_TIME, tmax)):
+        lo, hi = ax.get_xlim()
+        grad = np.array([[shade(v, vmax) for v in np.linspace(lo, hi, 512)]])
+        strip = ax.inset_axes([0.0, 1.004, 1.0, 0.013])
+        strip.imshow(grad, aspect="auto", cmap=cmap, vmin=0.0, vmax=1.0)
+        strip.set_xticks([])
+        strip.set_yticks([])
+        for s in strip.spines.values():
+            s.set_visible(False)
+
     # headings go in the gap above each block, in that gutter. Placed after the layout
     # is settled, because only then is transData final.
     inv = fig.transFigure.inverted()
@@ -254,7 +324,7 @@ def ranked(d, base, med, n_tr, n_vis):
     notes(fig, 205, 9.6, 0.010, 0.0150, [
         f"Visitor fixed effects, visitor-clustered 95% CIs (the caps on each dot). "
         f"Frame {n_tr:,} decisions by {n_vis:,} people; each attribute is estimated on "
-        "the decisions where the two options carry different levels of it.",
+        "the decisions where the two options carry different levels of it. Colour tracks the SIZE of the effect on each panel's own scale - the strip along the top of a panel is its key, read against the axis below it.",
         "Levels within an attribute are centred to sum to zero, so each is read against "
         "the average level of that same attribute. They are not independent of one "
         "another: in a two-level attribute each is the other's mirror.",
